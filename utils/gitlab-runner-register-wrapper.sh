@@ -230,7 +230,7 @@ do
 done
 
 
-check_gitlab_runner_version
+# check_gitlab_runner_version
 
 if [ -v VERSION_CHECK_ONLY ]
 then
