@@ -13,6 +13,7 @@ shopt -s inherit_errexit
 BACKEND="$1"
 USESLURM="$2"
 ALLOWED_GITLAB_USERS_FILE="${3:-}"
+ALLOWED_IMAGES_FILE="${4:-}"
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}" )" > /dev/null 2>&1 && pwd)"
 
@@ -20,6 +21,7 @@ SRC="$(cd "$(dirname "${BASH_SOURCE[0]}" )" > /dev/null 2>&1 && pwd)"
 source "$SRC/configure-include.sh"
 
 check_allowed_gitlab_user_list "$ALLOWED_GITLAB_USERS_FILE" "$(get_gitlab_username_from_job_token)"
+check_allowed_images_list "$ALLOWED_IMAGES_FILE" "${CUSTOM_ENV_CI_JOB_IMAGE:-}" "${CUSTOM_ENV_IMAGEFILE:-}"
 
 if [[ "$USESLURM" == "useslurm" ]]
 then

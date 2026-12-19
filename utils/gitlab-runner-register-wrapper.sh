@@ -81,6 +81,11 @@ It accepts the following options:
                                           for the commits of which
                                           CI jobs can be executed by this runner.
 
+    --allowed-images-file-path            File containing allowed images, one glob
+                                          pattern per line (e.g. docker://myorg/*).
+                                          Jobs using other images are rejected.
+                                          Must not be writable by others.
+
     --runner-version-check-only           Only checks that
                                           the version of the gitlab-runner application
                                           matches the one
@@ -131,6 +136,7 @@ OPTSTRING+=",use-slurm:"
 OPTSTRING+=",disable-gitlab-user-check"
 OPTSTRING+=",allowed-gitlab-users-file-path:"
 OPTSTRING+=",allowed-gitlab-users:"
+OPTSTRING+=",allowed-images-file-path:"
 OPTSTRING+=",show-validated-runner-version-only"
 OPTSTRING+=",runner-version-check-only"
 OPTSTRING+=",help"
@@ -150,6 +156,7 @@ USE_SLURM=""
 DISABLE_GITLAB_USERS_CHECK=""
 CI_ALLOWED_GITLAB_USERS_FILE=""
 ALLOWED_GITLAB_USERS=""
+CI_ALLOWED_IMAGES_FILE=""
 
 
 SANITIZED_OPTIONS=$(getopt --name gitlab-runner-register-wrapper --longoptions "$OPTSTRING" -- "$0" "$@")
@@ -208,6 +215,10 @@ do
             ;;
         --allowed-gitlab-users)
             ALLOWED_GITLAB_USERS="$2"
+            shift;
+            ;;
+        --allowed-images-file-path)
+            CI_ALLOWED_IMAGES_FILE="$2"
             shift;
             ;;
         --show-validated-runner-version-only)
@@ -368,6 +379,14 @@ fi
 
 
 
+CONFIG_CI_ALLOWED_IMAGES=""
+if [ -n "$CI_ALLOWED_IMAGES_FILE" ]
+then
+    CONFIG_CI_ALLOWED_IMAGES="--custom-config-args=$CI_ALLOWED_IMAGES_FILE"
+    # the images file is the 4th positional argument: keep a slot for users file
+    [ -n "$CONFIG_CI_ALLOWED_GITLAB_USER_CHECK" ] || CONFIG_CI_ALLOWED_GITLAB_USER_CHECK="--custom-config-args="
+fi
+
 SRC="$CE_REPO"/src
 
 echo "Creating directories:"
@@ -393,6 +412,7 @@ COMMAND=(gitlab-runner register \
     --custom-config-args="$CONTAINER_BACKEND" \
     --custom-config-args="$USE_SLURM_FLAG" \
     "$CONFIG_CI_ALLOWED_GITLAB_USER_CHECK" \
+    "$CONFIG_CI_ALLOWED_IMAGES" \
     --custom-prepare-exec="$SRC/prepare.sh" \
     --custom-prepare-exec-timeout=200 \
     --custom-prepare-args="$CONTAINER_BACKEND" \

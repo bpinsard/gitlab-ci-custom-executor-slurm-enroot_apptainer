@@ -80,6 +80,58 @@ function check_allowed_gitlab_user_list(){
 }
 
 
+# Checks the job image (and IMAGEFILE) against a list of allowed
+# images, one glob pattern per line (empty lines and #-comments ignored).
+# Skipped if no file is given. A job without image is always accepted.
+function check_allowed_images_list(){
+    local ALLOWED_IMAGES_FILE="${1:-}"
+    local JOB_IMAGE="${2:-}"
+    local JOB_IMAGEFILE="${3:-}"
+
+    [ -n "$ALLOWED_IMAGES_FILE" ] || return 0
+    [[ -n "$JOB_IMAGE" || -n "$JOB_IMAGEFILE" ]] || return 0
+
+    if [[ ! -r "$ALLOWED_IMAGES_FILE" ]]
+    then
+        echo "[CONFIGURE]: Error: cannot read allowed images file $ALLOWED_IMAGES_FILE" >&2
+        exit "$SYSTEM_FAILURE_EXIT_CODE"
+    fi
+    local FILE_OWNER_UID PERMISSIONS
+    FILE_OWNER_UID=$(stat -c "%u" "$ALLOWED_IMAGES_FILE")
+    PERMISSIONS=$(stat -c "%A" "$ALLOWED_IMAGES_FILE")
+    if [[ "$(id -u)" != "$FILE_OWNER_UID" ]] || ! [[ "$PERMISSIONS" =~ -r...-..-. ]]
+    then
+        echo "[CONFIGURE]: Error: $ALLOWED_IMAGES_FILE must be owned by $USER and not writable by others." >&2
+        exit "$SYSTEM_FAILURE_EXIT_CODE"
+    fi
+
+    local CANDIDATE
+    for CANDIDATE in "$JOB_IMAGE" "$JOB_IMAGEFILE"
+    do
+        [[ -n "$CANDIDATE" ]] || continue
+        echo "Checking if image $CANDIDATE is allowed by $ALLOWED_IMAGES_FILE ..." >&2
+        local PATTERN MATCHED=no
+        while IFS= read -r PATTERN || [[ -n "$PATTERN" ]]
+        do
+            PATTERN="${PATTERN%%#*}"
+            PATTERN="${PATTERN#"${PATTERN%%[![:space:]]*}"}"
+            PATTERN="${PATTERN%"${PATTERN##*[![:space:]]}"}"
+            [[ -n "$PATTERN" ]] || continue
+            # shellcheck disable=SC2053
+            if [[ "$CANDIDATE" == $PATTERN ]]
+            then
+                MATCHED=yes
+                break
+            fi
+        done < "$ALLOWED_IMAGES_FILE"
+        if [[ "$MATCHED" != yes ]]
+        then
+            echo "[CONFIGURE]: Error: image $CANDIDATE not in allowed images list." >&2
+            exit "$SYSTEM_FAILURE_EXIT_CODE"
+        fi
+    done
+}
+
 function get_gitlab_username_from_job_token(){
   # Example from: https://docs.gitlab.com/api/jobs/#get-job-tokens-job
   curl --header "Authorization: Bearer $CUSTOM_ENV_CI_JOB_TOKEN" \

@@ -35,3 +35,59 @@ function teardown() {
     assert_output some.one
 
 }
+
+function make_allowed_images_file() {
+    ALLOWED_IMAGES_FILE="$TEST_PLAYGROUND/allowed_images"
+    printf '# comment\n\ndocker://myorg/*\n  ubuntu:2[24].04  \n' > "$ALLOWED_IMAGES_FILE"
+    chmod 600 "$ALLOWED_IMAGES_FILE"
+}
+
+@test "check_allowed_images_list passes when no file is given" {
+    run check_allowed_images_list "" "anything"
+    assert_success
+}
+
+@test "check_allowed_images_list passes when job has no image" {
+    make_allowed_images_file
+    run check_allowed_images_list "$ALLOWED_IMAGES_FILE" "" ""
+    assert_success
+}
+
+@test "check_allowed_images_list accepts image matching a glob" {
+    make_allowed_images_file
+    run check_allowed_images_list "$ALLOWED_IMAGES_FILE" "docker://myorg/sub/img:1" ""
+    assert_success
+}
+
+@test "check_allowed_images_list accepts exact name with padding and bracket pattern" {
+    make_allowed_images_file
+    run check_allowed_images_list "$ALLOWED_IMAGES_FILE" "ubuntu:22.04" ""
+    assert_success
+}
+
+@test "check_allowed_images_list rejects image not matching" {
+    make_allowed_images_file
+    run check_allowed_images_list "$ALLOWED_IMAGES_FILE" "ubuntu:20.04" ""
+    assert_failure
+    assert_output --partial "not in allowed images list"
+}
+
+@test "check_allowed_images_list rejects a non-allowed IMAGEFILE" {
+    make_allowed_images_file
+    run check_allowed_images_list "$ALLOWED_IMAGES_FILE" "" "/tmp/evil.sif"
+    assert_failure
+}
+
+@test "check_allowed_images_list rejects file writable by others" {
+    make_allowed_images_file
+    chmod 666 "$ALLOWED_IMAGES_FILE"
+    run check_allowed_images_list "$ALLOWED_IMAGES_FILE" "ubuntu:22.04" ""
+    assert_failure
+    assert_output --partial "not writable by others"
+}
+
+@test "check_allowed_images_list fails when file is missing" {
+    run check_allowed_images_list "$TEST_PLAYGROUND/nope" "ubuntu:22.04" ""
+    assert_failure
+    assert_output --partial "cannot read"
+}

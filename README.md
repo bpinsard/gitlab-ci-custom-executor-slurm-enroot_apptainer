@@ -195,6 +195,30 @@ takes also care of setting this file up for you,
 asking the relevant information.
 
 
+#### Restricting allowed images
+
+Similarly to the `allowed_images` option of the Docker executor,
+the images that jobs may use can be restricted
+with a file containing one glob pattern per line
+(empty lines and `#` comments are ignored), for instance:
+
+```
+docker://myorg/*
+docker://ubuntu:2[24].04
+```
+
+The file is passed as the 4th argument of the configure script
+(the 3rd, the allowed users file, may be empty)
+or with `--allowed-images-file-path` of `gitlab-runner-register-wrapper.sh`.
+It must belong to the user running the executor
+and not be writable by others.
+The job `image:` (and the `IMAGEFILE` variable, if set)
+is matched against the patterns exactly as written in the job
+(including any transport prefix); jobs with a non-matching image
+are rejected at the configure stage.
+If no file is given, no check is done.
+
+
 #### Workspace for the custom executor
 
 In order to use the custom executor,
