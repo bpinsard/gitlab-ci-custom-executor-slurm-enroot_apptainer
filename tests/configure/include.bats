@@ -38,7 +38,7 @@ function teardown() {
 
 function make_allowed_images_file() {
     ALLOWED_IMAGES_FILE="$TEST_PLAYGROUND/allowed_images"
-    printf '# comment\n\ndocker://myorg/*\n  ubuntu:2[24].04  \n' > "$ALLOWED_IMAGES_FILE"
+    printf '# comment\n\nmyorg/*\n  ubuntu:2[24].04  \n' > "$ALLOWED_IMAGES_FILE"
     chmod 600 "$ALLOWED_IMAGES_FILE"
 }
 
@@ -55,8 +55,20 @@ function make_allowed_images_file() {
 
 @test "check_allowed_images_list accepts image matching a glob" {
     make_allowed_images_file
-    run check_allowed_images_list "$ALLOWED_IMAGES_FILE" "docker://myorg/sub/img:1" ""
+    run check_allowed_images_list "$ALLOWED_IMAGES_FILE" "myorg/sub/img:1" ""
     assert_success
+}
+
+@test "check_allowed_images_list ignores a docker:// prefix on the job image" {
+    make_allowed_images_file
+    run check_allowed_images_list "$ALLOWED_IMAGES_FILE" "docker://myorg/img:1" ""
+    assert_success
+}
+
+@test "check_allowed_images_list rejects other transports not matched explicitly" {
+    make_allowed_images_file
+    run check_allowed_images_list "$ALLOWED_IMAGES_FILE" "oras://myorg/img:1" ""
+    assert_failure
 }
 
 @test "check_allowed_images_list accepts exact name with padding and bracket pattern" {

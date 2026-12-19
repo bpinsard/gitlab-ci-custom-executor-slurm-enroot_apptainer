@@ -203,8 +203,9 @@ with a file containing one glob pattern per line
 (empty lines and `#` comments are ignored), for instance:
 
 ```
-docker://myorg/*
-docker://ubuntu:2[24].04
+myorg/*
+registry.example.com/team/*:latest
+ubuntu:2[24].04
 ```
 
 The file is passed as the 4th argument of the configure script
@@ -213,8 +214,11 @@ or with `--allowed-images-file-path` of `gitlab-runner-register-wrapper.sh`.
 It must belong to the user running the executor
 and not be writable by others.
 The job `image:` (and the `IMAGEFILE` variable, if set)
-is matched against the patterns exactly as written in the job
-(including any transport prefix); jobs with a non-matching image
+is matched against the patterns as written in the job,
+using the bare syntax of GitLab's `image:` (e.g. `myorg/img:1.0`,
+as for the Docker executor); a leading `docker://` is ignored.
+Other transports (`oras://`, `docker-archive:`, ...) must be matched
+explicitly by a pattern. Jobs with a non-matching image
 are rejected at the configure stage.
 If no file is given, no check is done.
 

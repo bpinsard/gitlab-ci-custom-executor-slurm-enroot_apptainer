@@ -105,6 +105,10 @@ function check_allowed_images_list(){
         exit "$SYSTEM_FAILURE_EXIT_CODE"
     fi
 
+    # Patterns use the bare syntax of GitLab's `image:` (as with the Docker
+    # executor); the docker:// transport, added later by prepare, is optional.
+    JOB_IMAGE="${JOB_IMAGE#docker://}"
+
     local CANDIDATE
     for CANDIDATE in "$JOB_IMAGE" "$JOB_IMAGEFILE"
     do

@@ -82,7 +82,7 @@ It accepts the following options:
                                           CI jobs can be executed by this runner.
 
     --allowed-images-file-path            File containing allowed images, one glob
-                                          pattern per line (e.g. docker://myorg/*).
+                                          pattern per line (e.g. myorg/*).
                                           Jobs using other images are rejected.
                                           Must not be writable by others.
 
