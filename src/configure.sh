@@ -20,6 +20,13 @@ SRC="$(cd "$(dirname "${BASH_SOURCE[0]}" )" > /dev/null 2>&1 && pwd)"
 #shellcheck source=./src/configure-include.sh
 source "$SRC/configure-include.sh"
 
+if [[ "$USESLURM" != "useslurm" && "$USESLURM" != "noslurm" ]]
+then
+    echo "[CONFIGURE] Error: second argument must be 'useslurm' or 'noslurm', got '$USESLURM'." >&2
+    echo "            Check config_args in the [runners.custom] section of config.toml." >&2
+    exit "$SYSTEM_FAILURE_EXIT_CODE"
+fi
+
 check_allowed_gitlab_user_list "$ALLOWED_GITLAB_USERS_FILE" "$(get_gitlab_username_from_job_token)"
 check_allowed_images_list "$ALLOWED_IMAGES_FILE" "${CUSTOM_ENV_CI_JOB_IMAGE:-}" "${CUSTOM_ENV_IMAGEFILE:-}"
 

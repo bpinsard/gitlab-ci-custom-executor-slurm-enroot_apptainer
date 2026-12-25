@@ -36,6 +36,10 @@ elif [[ "$USESLURM" == "noslurm" ]]
 then
     # shellcheck source=src/cleanup-include.sh
     source "$SRC"/cleanup-include.sh
+else
+    echo "[CLEANUP] Error: second argument must be 'useslurm' or 'noslurm', got '$USESLURM'." >&2
+    echo "          Check cleanup_args in the [runners.custom] section of config.toml." >&2
+    exit 1
 fi
 
 cleanup_containers "$CONTAINERISATION_BACKEND"
